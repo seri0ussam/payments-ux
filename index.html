@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Прототип: универсальная карточка операции — Bitbanker 2.0</title>
+<style>
+  :root{
+    --bg:#F5F6F8; --surface:#FFFFFF; --surface-2:#FAFAFB;
+    --border:#E4E7EC; --border-2:#EAECF0;
+    --text:#101828; --text-2:#475467; --text-3:#98A2B3;
+    --primary:#3B5BFD; --primary-bg:#EEF1FF;
+    --success:#12B76A; --success-bg:#ECFDF3; --success-bd:#ABEFC6;
+    --warning:#F79009; --warning-bg:#FFFAEB; --warning-bd:#FEDF89;
+    --danger:#F04438;  --danger-bg:#FEF3F2;  --danger-bd:#FECDCA;
+    --info:#2E90FA;    --info-bg:#EFF8FF;    --info-bd:#B2DDFF;
+    --default-bg:#F2F4F7; --default-bd:#E4E7EC;
+    --radius:14px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 20px 60px;}
+
+  /* ---- prototype control panel ---- */
+  .proto-panel{
+    background:#101828;color:#fff;border-radius:var(--radius);
+    padding:16px 20px;margin-bottom:22px;
+    display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;
+  }
+  .proto-panel .ttl{
+    width:100%;font-size:12px;letter-spacing:.06em;text-transform:uppercase;
+    color:#98A2B3;margin-bottom:-4px;
+  }
+  .proto-field{display:flex;flex-direction:column;gap:6px;}
+  .proto-field label{font-size:11px;color:#98A2B3;}
+  .proto-field select{
+    background:#1D2939;color:#fff;border:1px solid #344054;border-radius:8px;
+    padding:8px 10px;font-size:13px;min-width:220px;
+  }
+  .proto-note{font-size:12px;color:#98A2B3;max-width:320px;}
+
+  /* ---- card shell ---- */
+  .card-header{
+    display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:flex-start;
+    margin-bottom:18px;
+  }
+  .hdr-left{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+  .back{
+    width:34px;height:34px;border-radius:9px;background:var(--surface);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;color:var(--text-2);flex:0 0 auto;
+  }
+  .op-title{font-size:19px;font-weight:600;margin:0;}
+  .op-id{font-size:12px;color:var(--text-3);font-family:ui-monospace,Menlo,monospace;}
+  .hdr-right{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+
+  .badge{
+    display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;
+    font-size:12px;font-weight:600;border:1px solid transparent;white-space:nowrap;
+  }
+  .badge.outline{background:var(--surface);border-color:var(--border);color:var(--text-2);}
+  .badge.dot::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;}
+  .badge.default{background:var(--default-bg);border-color:var(--border-2);color:var(--text-2);}
+  .badge.success{background:var(--success-bg);border-color:var(--success-bd);color:var(--success);}
+  .badge.warning{background:var(--warning-bg);border-color:var(--warning-bd);color:var(--warning);}
+  .badge.danger{background:var(--danger-bg);border-color:var(--danger-bd);color:var(--danger);}
+  .badge.info{background:var(--info-bg);border-color:var(--info-bd);color:var(--info);}
+  .badge.family{color:#fff;}
+
+  .btn{
+    border-radius:9px;border:1px solid var(--border);background:var(--surface);
+    padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text);
+  }
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .btn.danger-o{color:var(--danger);border-color:var(--danger-bd);background:var(--danger-bg);}
+  .btn.success-o{color:var(--success);border-color:var(--success-bd);background:var(--success-bg);}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--primary);padding:0;font-weight:600;}
+  .btn.sm{padding:6px 12px;font-size:12px;}
+  .actions{display:flex;gap:8px;}
+
+  .banner{
+    display:flex;gap:12px;align-items:flex-start;border-radius:12px;padding:14px 16px;margin-bottom:18px;
+    font-size:13px;border:1px solid;
+  }
+  .banner b{display:block;margin-bottom:2px;font-size:13.5px;}
+  .banner.warning{background:var(--warning-bg);border-color:var(--warning-bd);color:#93370D;}
+  .banner.danger{background:var(--danger-bg);border-color:var(--danger-bd);color:#912018;}
+  .banner.info{background:var(--info-bg);border-color:var(--info-bd);color:#1849A9;}
+  .banner .grow{flex:1;}
+  .banner .btn{white-space:nowrap;}
+
+  .section{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:20px 22px;margin-bottom:16px;
+  }
+  .section-ttl{
+    font-size:13px;font-weight:700;color:var(--text);margin:0 0 16px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .section-ttl .hint{font-size:12px;font-weight:400;color:var(--text-3);}
+
+  .grid{display:grid;gap:18px 20px;}
+  .g4{grid-template-columns:repeat(4,1fr);}
+  .g3{grid-template-columns:repeat(3,1fr);}
+  .g2{grid-template-columns:repeat(2,1fr);}
+  @media (max-width:900px){ .g4{grid-template-columns:repeat(2,1fr);} .g3{grid-template-columns:repeat(2,1fr);} }
+
+  .kv .k{font-size:11.5px;color:var(--text-3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em;}
+  .kv .v{font-size:14px;color:var(--text);font-weight:500;word-break:break-word;}
+  .kv .v.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px;}
+  .kv .v.muted{color:var(--text-3);font-weight:400;}
+  .kv .v a{color:var(--primary);text-decoration:none;}
+
+  .amount-flow{display:flex;align-items:center;gap:10px;}
+  .amount-flow .amt{font-size:20px;font-weight:700;}
+  .amount-flow .arrow{color:var(--text-3);}
+  .amount-flow.same .amt.to{display:none;}
+
+  /* ---- participants ---- */
+  .parties{display:grid;grid-template-columns:1fr 44px 1fr;gap:0;align-items:stretch;}
+  .party{background:var(--surface-2);border:1px solid var(--border-2);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;}
+  .party-hd{display:flex;align-items:center;gap:12px;}
+  .avatar{
+    width:38px;height:38px;border-radius:10px;background:var(--primary-bg);color:var(--primary);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:0 0 auto;
+  }
+  .party-hd .role{font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.03em;}
+  .party-hd .name{font-size:15px;font-weight:600;}
+  .party-badges{display:flex;gap:6px;flex-wrap:wrap;}
+  .party-rows{display:flex;flex-direction:column;gap:10px;}
+  .party-row .k{font-size:11px;color:var(--text-3);}
+  .party-row .v{font-size:13.5px;font-weight:500;}
+  .party-row .v.dim{color:var(--text-3);font-weight:400;font-style:italic;}
+  .party-link{
+    margin-top:auto;padding-top:10px;border-top:1px dashed var(--border);
+    font-size:13px;font-weight:600;color:var(--primary);cursor:pointer;display:flex;align-items:center;gap:6px;
+  }
+  .party-link.disabled{color:var(--text-3);cursor:not-allowed;}
+  .party-link.disabled .tag{
+    font-size:10px;font-weight:600;background:var(--warning-bg);color:var(--warning);
+    border:1px solid var(--warning-bd);padding:1px 6px;border-radius:6px;text-transform:none;
+  }
+  .mid-divider{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text-3);}
+  .mid-divider .line{width:1px;flex:1;background:var(--border);}
+  .mid-divider .arrow-ic{width:28px;height:28px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;margin:8px 0;flex:0 0 auto;}
+
+  /* ---- metadata ---- */
+  .meta-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;}
+  @media (max-width:900px){.meta-grid{grid-template-columns:1fr;}}
+  .json-box{
+    background:#0B1220;color:#D0D5DD;border-radius:10px;padding:14px;font-family:ui-monospace,Menlo,monospace;
+    font-size:12.5px;line-height:1.6;overflow:auto;max-height:220px;
+  }
+  .json-box .k2{color:#7CD4FD;} .json-box .s{color:#95E6A8;} .json-box .n{color:#FFB86B;}
+  .attachments{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .att-chip{
+    display:flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface-2);
+    border-radius:8px;padding:6px 10px;font-size:12.5px;color:var(--text-2);
+  }
+
+  /* ---- timeline ---- */
+  .timeline{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding-bottom:4px;}
+  .tl-step{display:flex;flex-direction:column;align-items:center;min-width:140px;position:relative;}
+  .tl-step .dot{width:14px;height:14px;border-radius:50%;border:3px solid var(--border-2);background:#fff;z-index:1;}
+  .tl-step.done .dot{border-color:var(--success);background:var(--success);}
+  .tl-step.current .dot{border-color:var(--primary);background:var(--primary);}
+  .tl-step.failed .dot{border-color:var(--danger);background:var(--danger);}
+  .tl-step .bar{position:absolute;top:6px;left:50%;width:100%;height:2px;background:var(--border-2);}
+  .tl-step:last-child .bar{display:none;}
+  .tl-step.done .bar{background:var(--success);}
+  .tl-step .lbl{margin-top:10px;font-size:12.5px;font-weight:600;text-align:center;}
+  .tl-step .ts{margin-top:2px;font-size:11.5px;color:var(--text-3);text-align:center;}
+  .ledger-note{
+    margin-top:16px;padding-top:16px;border-top:1px solid var(--border-2);
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;color:var(--text-2);
+  }
+  .chip-list{display:flex;gap:6px;flex-wrap:wrap;}
+  .chip{background:var(--default-bg);border:1px solid var(--border-2);border-radius:7px;padding:3px 9px;font-size:12px;color:var(--text-2);}
+
+  .empty-hint{font-size:12.5px;color:var(--text-3);font-style:italic;}
+
+  /* ---- clickable name/email on party card ---- */
+  .party-hd .name.linkable{color:var(--primary);cursor:pointer;text-decoration:none;}
+  .party-hd .name.linkable:hover{text-decoration:underline;}
+  .party-row .v.linkable{color:var(--primary);cursor:pointer;font-weight:600;}
+  .party-row .v.linkable:hover{text-decoration:underline;}
+
+  /* ---- gap / open-question tag reused across sections ---- */
+  .gap-tag{
+    display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;
+    background:var(--warning-bg);color:var(--warning);border:1px solid var(--warning-bd);
+    padding:1px 7px;border-radius:6px;text-transform:none;margin-left:6px;white-space:nowrap;
+  }
+  .gap-tag.info{background:var(--info-bg);color:var(--info);border-color:var(--info-bd);}
+  .kv .gap-note{display:block;margin-top:3px;font-size:11px;color:var(--text-3);font-weight:400;font-style:italic;}
+
+  /* ---- AML/KYT section ---- */
+  .risk-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+  .risk-score-big{font-size:26px;font-weight:800;}
+  .cat-table{width:100%;border-collapse:collapse;font-size:13px;}
+  .cat-table th{text-align:left;font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.03em;padding:0 10px 8px 0;font-weight:600;}
+  .cat-table td{padding:8px 10px 8px 0;border-top:1px solid var(--border-2);}
+  .cat-table tr:first-child td{border-top:none;}
+  .grade-pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;}
+  .grade-LOW{background:var(--success-bg);color:var(--success);}
+  .grade-MEDIUM{background:var(--warning-bg);color:var(--warning);}
+  .grade-HIGH{background:var(--danger-bg);color:var(--danger);}
+  .manual-block{margin-top:16px;padding:14px 16px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border-2);font-size:13px;}
+  .manual-block .ttl2{font-weight:700;margin-bottom:8px;font-size:12.5px;}
+  details.raw-toggle{margin-top:14px;}
+  details.raw-toggle summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--primary);list-style:none;}
+  details.raw-toggle summary::-webkit-details-marker{display:none;}
+  details.raw-toggle .json-box{margin-top:10px;}
+
+  /* ---- comments ---- */
+  .comment-item{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--border-2);}
+  .comment-item:first-child{border-top:none;padding-top:0;}
+  .comment-avatar{width:30px;height:30px;border-radius:8px;background:var(--default-bg);color:var(--text-2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:0 0 auto;}
+  .comment-body{flex:1;}
+  .comment-meta{font-size:12px;color:var(--text-3);margin-bottom:3px;}
+  .comment-meta b{color:var(--text-2);}
+  .comment-text{font-size:13.5px;}
+  .comment-input{display:flex;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border-2);}
+  .comment-input textarea{
+    flex:1;border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:13px;
+    font-family:inherit;resize:vertical;min-height:38px;
+  }
+
+  /* ---- fee mini table ---- */
+  .fee-box{margin-top:16px;padding-top:16px;border-top:1px solid var(--border-2);}
+  .fee-box .fee-cols{display:grid;grid-template-columns:repeat(2,1fr);gap:0 40px;}
+  @media (max-width:900px){.fee-box .fee-cols{grid-template-columns:1fr;}}
+  .fee-row{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-top:1px dashed var(--border-2);}
+  .fee-row:first-child{border-top:none;}
+  .fee-row .flabel{color:var(--text-2);}
+  .fee-row .fval{font-weight:600;}
+  .fee-row.total{border-top:1px solid var(--border-2);margin-top:2px;padding-top:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="proto-panel">
+    <div class="ttl">Панель прототипа — не часть продукта, задаёт параметры отображения карточки ниже</div>
+    <div class="proto-field">
+      <label>Тип операции (paymentSystem)</label>
+      <select id="ctlType"></select>
+    </div>
+    <div class="proto-field">
+      <label>Направление</label>
+      <select id="ctlDirection">
+        <option value="INCOMING">INCOMING — входящая</option>
+        <option value="OUTGOING">OUTGOING — исходящая</option>
+      </select>
+    </div>
+    <div class="proto-field">
+      <label>Статус операции (VabsPaymentStatus)</label>
+      <select id="ctlStatus"></select>
+    </div>
+    <div class="proto-note">Один и тот же шаблон карточки. Состав полей и заполненность данных пересчитываются из конфигурации по типу и статусу. Жёлтые бейджи — открытые вопросы к бэкенду (см. <span style="color:#fff">operation-model.md §6</span>), не «придуманные» данные.</div>
+  </div>
+
+  <div id="card-root"></div>
+</div>
+
+<script>
+/* ============================================================
+   СПРАВОЧНИКИ
+   ============================================================ */
+const STATUS = {
+  DRAFT:        {label:'Черновик',            color:'default', rank:0},
+  ON_REVIEW:    {label:'На проверке',         color:'warning', rank:1},
+  NEED_ACTION:  {label:'Требует действия',    color:'warning', rank:1},
+  PROCESSING:   {label:'В обработке',         color:'info',    rank:2},
+  DECLINED:     {label:'Отклонён',            color:'danger',  rank:2},
+  SUCCESSFUL:   {label:'Успешно исполнен',    color:'success', rank:3},
+  REFUNDED:     {label:'Возврат выполнен',    color:'default', rank:3},
+};
+const LEDGER_STATUS_BY_PAYMENT = {
+  DRAFT:'NEW', ON_REVIEW:'NEW', NEED_ACTION:'NEW',
+  PROCESSING:'PROCESSING', DECLINED:'DECLINED', SUCCESSFUL:'COMPLETED', REFUNDED:'COMPLETED',
+};
+const LEDGER_LABEL = {NEW:'Новая',PROCESSING:'В обработке',COMPLETED:'Завершена',DECLINED:'Отклонена',ERROR:'Ошибка',PARTIAL_DECLINED:'Частично отклонена'};
+
+const FAMILY_COLOR = {
+  BANK:'#3B5BFD', CASH:'#F79009', CARD:'#7A5AF8', ELCART:'#7A5AF8',
+  OTC:'#DD2590', CRYPTO:'#0E9384', INTERNAL:'#2E90FA',
+};
+
+/* row helper: phase = момент, с которого поле становится заполненным
+   0 = известно сразу (draft), 1 = после ревью, 2 = в обработке, 3 = только после успешного исполнения,
+   99 = поля физически нет в API сейчас (открытый вопрос) — не заполняется никогда, помечается gap-тегом */
+function row(label, value, phase=0, mono=false, opts={}){
+  return {label, value, phase, mono, linkable:opts.linkable||false, gap:opts.gap||null, adminLink:opts.adminLink||false};
+}
+
+/* ============================================================
+   ФАБРИКИ ДАННЫХ ПО СЕМЕЙСТВАМ ТИПОВ
+   ============================================================ */
+
+// ---- Семейство "внешний банковский перевод" (SWIFT/WIRE/ACH/BSB/IFSC/RU_WIRE/REQUISITES/SBP) ----
+function bankType(key, opts){
+  return {
+    key, label: opts.label, family:'BANK', familyLabel:'Банковский перевод', hasLedgerOperation:true,
+    dualAmount:false, feeProviderLabel:'Комиссия провайдера', hasWlFee:false,
+    build(direction, statusKey){
+      const client = {
+        roleLabel:'Наш клиент', name:'Иван Петров', initials:'ИП', clientId:'CL-88213',
+        badges:[{text:'Физ. лицо',color:'default'}],
+        rows:[
+          row('Владелец счёта','Иван Петров',0),
+          row('Внутр. ID счёта','VA-1002938',0,true),
+          row('Обслуживающий банк','Bitbanker EMI',0),
+        ],
+        accountLink:{label:'Открыть виртуальный счёт', phase:0, enabled:true},
+      };
+      const extRows = [
+        row('Держатель счёта', opts.extHolder ?? 'John Smith Trading Ltd', 0),
+        row(opts.codeLabel ?? 'SWIFT/BIC код', opts.codeValue ?? 'NWBKGB2L', 0, true),
+        row('Номер счёта / IBAN', opts.iban ?? 'GB29 NWBK 6016 1331 9268 19', 0, true),
+        row('Банк', opts.bankName ?? 'NatWest Bank plc', 0),
+        row('Страна / город банка', opts.bankPlace ?? 'Великобритания, Лондон', 0),
+      ];
+      if(opts.accountType) extRows.push(row('Тип счёта', opts.accountType, 0));
+      if(opts.inn) extRows.push(row('ИНН получателя', opts.inn, 0, true));
+      if(opts.kpp) extRows.push(row('КПП получателя', opts.kpp, 0, true));
+      if(opts.hasIntermediary) extRows.push(row('Банк-посредник', 'Citibank N.A., New York (CITIUS33)', 1));
+      const ext = {
+        roleLabel:'Контрагент', name: opts.extHolder ?? 'John Smith Trading Ltd', initials:'JS', clientId:null,
+        badges:[{text:'Юр. лицо',color:'default'}],
+        rows:extRows,
+        accountLink:{label:'Не идентифицирован как клиент — карточка недоступна', phase:0, enabled:false},
+      };
+      const sender = direction==='INCOMING' ? ext : client;
+      const receiver = direction==='INCOMING' ? client : ext;
+      const details = [
+        row('Источник средств', 'Заработная плата', 1),
+        row('Назначение платежа', opts.purpose ?? 'Оплата по договору №44 от 12.03.2026', 0),
+      ];
+      if(opts.refLabel) details.push(row(opts.refLabel, opts.refValue, 2, true));
+      if(key==='REQUISITES'){
+        if(direction==='OUTGOING'){
+          details.push(row('Номинальная компания', 'ООО «Финанс Проводник»', 1, false, {gap:{type:'info', text:'через доп. запрос по requisitesRequestId'}}));
+          details.push(row('Комиссия номинальной компании', '1.2%', 1, false, {gap:{type:'info', text:'VabsNomineeCompany.feePct'}}));
+        } else {
+          details.push(row('Номинальная компания (депозит)', null, 99, false, {gap:{type:'warning', text:'нет в GraphQL — есть только в БД'}}));
+        }
+      }
+      return {sender, receiver, details, detailsTitle:'Детали перевода', ledger:true};
+    }
+  };
+}
+
+// ---- CASH ----
+const cashType = {
+  key:'CASH', label:'CASH — наличные', family:'CASH', familyLabel:'Наличные', hasLedgerOperation:false,
+  dualAmount:false, feeProviderLabel:'Комиссия провайдера', hasWlFee:true,
+  build(direction, statusKey){
+    const office = {
+      roleLabel:'Точка приёма', name:'Офис «Алматы №4»', initials:'ОФ', clientId:null,
+      badges:[{text:'Офис',color:'default'}],
+      rows:[
+        row('ID офиса','OFF-004',0,true),
+        row('Оператор (админ)','operator7@bitbanker.io',0,false,{adminLink:true, gap:{type:'info', text:'email — доп. join с identity-сервисом'}}),
+        row('Партнёр','CashPartner LLP',0),
+        row('White Label','wl-kz-01',0,true),
+      ],
+      accountLink:{label:'Открыть карточку офиса', phase:0, enabled:true},
+    };
+    const client = {
+      roleLabel:'Клиент', name:'Иван Петров', initials:'ИП', clientId:'CL-88213',
+      badges:[{text:'Физ. лицо',color:'default'}],
+      rows:[
+        row('ID клиента','CL-88213',0,true),
+        row('Представитель (кассир)','Смирнова А.',0,true),
+      ],
+      accountLink:{label:'Открыть карточку клиента', phase:0, enabled:true},
+    };
+    const sender = direction==='INCOMING' ? office : client;
+    const receiver = direction==='INCOMING' ? client : office;
+    const opType = direction==='INCOMING' ? 'DEPOSIT' : 'WITHDRAWAL';
+    const details = [
+      row('Тип кассовой операции', opType==='DEPOSIT'?'Пополнение (DEPOSIT)':'Выдача (WITHDRAWAL)', 0),
+      row('Статус кассовой операции', cashOpStatus(statusKey), 0),
+      row('ID операции у партнёра','PTN-902931',1,true),
+    ];
+    return {sender, receiver, details, detailsTitle:'Детали кассовой операции', ledger:false, ledgerNote:'Собственный статус (VabsCashFiatOperationStatus), без леджера vABS'};
+  }
+};
+function cashOpStatus(s){
+  return {DRAFT:'Создана (CREATED)',ON_REVIEW:'Код отправлен (CODE_SENT)',NEED_ACTION:'Код отправлен (CODE_SENT)',
+    PROCESSING:'Код отправлен (CODE_SENT)',SUCCESSFUL:'Завершена (COMPLETED)',DECLINED:'Отменена (CANCELED)',REFUNDED:'Истекла (EXPIRED)'}[s];
+}
+
+// ---- CARD_NUMBER ----
+const cardNumberType = {
+  key:'CARD_NUMBER', label:'CARD_NUMBER — пополнение по номеру карты', family:'CARD', familyLabel:'Карта (внеш. номер)', hasLedgerOperation:true,
+  dualAmount:false, feeProviderLabel:'Комиссия провайдера', hasWlFee:false,
+  build(direction, statusKey){
+    const client = {
+      roleLabel:'Наш клиент', name:'Иван Петров', initials:'ИП', clientId:'CL-88213',
+      badges:[{text:'Физ. лицо',color:'default'}],
+      rows:[row('Владелец счёта','Иван Петров',0), row('Внутр. ID счёта','VA-1002938',0,true)],
+      accountLink:{label:'Открыть виртуальный счёт', phase:0, enabled:true},
+    };
+    const card = {
+      roleLabel:'Внешняя карта', name:'•••• 4471', initials:'💳', clientId:null, badges:[{text:'Visa',color:'default'}],
+      rows:[row('Номер карты (маск.)','4111 42•• •••• 4471',0,true)],
+      accountLink:{label:'Не идентифицирован как клиент — карточка недоступна', phase:0, enabled:false},
+    };
+    const sender = direction==='INCOMING' ? card : client;
+    const receiver = direction==='INCOMING' ? client : card;
+    return {sender, receiver, details:[row('Назначение платежа','Пополнение счёта',0)], detailsTitle:'Детали операции', ledger:true};
+  }
+};
+
+// ---- OTC ----
+const otcType = {
+  key:'OTC', label:'OTC — внебиржевая сделка', family:'OTC', familyLabel:'OTC-сделка', hasLedgerOperation:false,
+  dualAmount:true, feeProviderLabel:'Комиссия провайдера', hasWlFee:false,
+  build(direction, statusKey){
+    const buyer = {
+      roleLabel:'Покупатель', name:'Иван Петров', initials:'ИП', clientId:'CL-88213',
+      badges:[{text:'Физ. лицо',color:'default'}],
+      rows:[row('Email','ivan.petrov@example.com',0,false,{linkable:true}), row('Client ID','CL-88213',0,true)],
+      accountLink:{label:'Открыть карточку клиента', phase:0, enabled:true},
+    };
+    const seller = {
+      roleLabel:'Продавец', name:'ООО «Крипто Трейд»', initials:'КТ', clientId:'CL-40021',
+      badges:[{text:'Юр. лицо',color:'default'}],
+      rows:[row('Email','deals@cryptotrade.example',0,false,{linkable:true}), row('Client ID','CL-40021',0,true), row('Alias (видно покупателю)','trader_kt', 0)],
+      accountLink:{label:'Открыть карточку клиента', phase:0, enabled:true},
+    };
+    const details = [
+      row('ID сделки','DEAL-9021',0,true),
+      row('Референс сделки','REF-OTC-33921',0,true),
+      row('Тип сделки','CRYPTO_FIAT', 0),
+      row('Статус сделки', otcDealStatus(statusKey), 1),
+      row('Курс сделки (price)', null, 99, true, {gap:{type:'warning', text:'есть в OtcDealEntity, нет в VabsOtcPaymentDetails'}}),
+      row('Кто отклонил/отменил', null, 99, false, {gap:{type:'warning', text:'OtcDealEntity.rejectedBy — не в API'}}),
+      row('Дата финализации', statusKey==='SUCCESSFUL'||statusKey==='REFUNDED' ? '17.08.2026 14:32' : null, 3),
+    ];
+    return {sender:buyer, receiver:seller, details, detailsTitle:'Детали OTC-сделки', ledger:false, ledgerNote:'OTC не проходит через леджер vABS — расчёт на стороне модуля сделок'};
+  }
+};
+function otcDealStatus(s){
+  return {DRAFT:'PENDING',ON_REVIEW:'CONFIRMING',NEED_ACTION:'CONFIRMING',PROCESSING:'CONFIRMING',SUCCESSFUL:'COMPLETED',DECLINED:'REJECTED',REFUNDED:'CANCELED'}[s];
+}
+
+// ---- CARD (issue/top-up/tx) ----
+const cardType = {
+  key:'CARD', label:'CARD — карточная операция', family:'CARD', familyLabel:'Карточная операция', hasLedgerOperation:false,
+  dualAmount:false, feeProviderLabel:'Комиссия провайдера', hasWlFee:false,
+  build(direction, statusKey){
+    const client = {
+      roleLabel:'Владелец карты', name:'Иван Петров', initials:'ИП', clientId:'CL-88213',
+      badges:[{text:'Физ. лицо',color:'default'}],
+      rows:[row('Client ID','CL-88213',0,true)],
+      accountLink:{label:'Открыть карточку клиента', phase:0, enabled:true},
+    };
+    const card = {
+      roleLabel:'Карта', name:'•••• 7743', initials:'💳', clientId:null, badges:[{text:'Mastercard',color:'default'}],
+      rows:[row('Card ID (внутр.)','card-33217',0,true), row('Provider Card ID','wl-8821',1,true)],
+      accountLink:{label:'Карточка карты недоступна', phase:0, enabled:false, tag:'в разработке — см. SRS «Процессы. Карты»'},
+    };
+    const details = [
+      row('Тип операции','TOP_UP (пополнение)',0),
+      row('Провайдер','Satchel',0),
+      row('Provider Tx ID','stx-902123',1,true),
+      row('Мерчант / MCC', direction==='OUTGOING' ? 'Amazon.com / 5942' : null, 2),
+      row('Валюта карты','USD',0),
+    ];
+    return {sender:client, receiver:card, details, detailsTitle:'Детали карточной транзакции', ledger:false, ledgerNote:'Карточные операции обрабатываются вне леджера vABS (плагин cards)'};
+  }
+};
+
+// ---- CRYPTO_WALLET / CRYPTO_ACQUIRING ----
+function cryptoType(key, label, opTypes){
+  return {
+    key, label, family:'CRYPTO', familyLabel:'Криптооперация', hasLedgerOperation:false,
+    dualAmount:false, feeProviderLabel:'Комиссия сети', hasWlFee:false, hasRisk:true,
+    build(direction, statusKey){
+      const client = {
+        roleLabel:'Наш клиент', name:'Иван Петров', initials:'ИП', clientId:'CL-88213',
+        badges:[{text:'Физ. лицо',color:'default'}],
+        rows:[row('Client ID','CL-88213',0,true)],
+        accountLink:{label:'Открыть карточку клиента', phase:0, enabled:true},
+      };
+      const external = {
+        roleLabel: direction==='INCOMING' ? 'Внешний кошелёк' : 'Кошелёк получателя', name:'Неизвестный адрес', initials:'⛓', clientId:null,
+        badges:[{text:'On-chain',color:'default'}],
+        rows:[row('Адрес', 'TXk9v...9F3q', 0, true)],
+        accountLink:{label:'Не является клиентом — карточка недоступна', phase:0, enabled:false},
+      };
+      const sender = direction==='INCOMING' ? external : client;
+      const receiver = direction==='INCOMING' ? client : external;
+      const details = [
+        row('Тип операции', opTypes, 0),
+        row('Сеть', 'TRON (TRC-20)', 0),
+        row('Валюта', 'USDT', 0),
+        row('Адрес отправителя','TXk9vAB7...HN9F3q',0,true),
+        row('Адрес получателя','TQn82Lp...Zx71Ka',0,true),
+        row('Tx Hash', statusKey==='DRAFT'||statusKey==='ON_REVIEW'||statusKey==='NEED_ACTION' ? null : '0x7fa2c1...e91b', 2, true),
+        row('Внутренний ID','ctx-771029',0,true),
+        row('ID группы', null, 99, true, {gap:{type:'info', text:'новая фича, ещё не в бэке'}}),
+      ];
+      return {sender, receiver, details, detailsTitle:'Детали блокчейн-транзакции', ledger:false, ledgerNote:'Крипто-операции не проходят через леджер vABS'};
+    }
+  };
+}
+
+// ---- EXCHANGE ----
+const exchangeType = {
+  key:'EXCHANGE', label:'EXCHANGE — обмен валюты', family:'INTERNAL', familyLabel:'Внутренний обмен', hasLedgerOperation:true,
+  dualAmount:true, feeProviderLabel:'Комиссия провайдера', hasWlFee:false,
+  build(direction, statusKey){
+    const from = {
+      roleLabel:'Счёт списания', name:'Иван Петров', initials:'ИП', clientId:'CL-88213', badges:[{text:'USD',color:'default'}],
+      rows:[row('Client ID','CL-88213',0,true), row('Счёт','VA-10029 (USD)',0,true)],
+      accountLink:{label:'Открыть виртуальный счёт', phase:0, enabled:true},
+    };
+    const to = {
+      roleLabel:'Счёт зачисления', name:'Иван Петров', initials:'ИП', clientId:'CL-88213', badges:[{text:'EUR',color:'default'}],
+      rows:[row('Client ID','CL-88213',0,true), row('Счёт','VA-10030 (EUR)',0,true)],
+      accountLink:{label:'Открыть виртуальный счёт', phase:0, enabled:true},
+    };
+    const details = [
+      row('Курс обмена','0.9186',0,true),
+      row('Источник курса','Внутренний прайсер vABS',1),
+      row('Тип ордера','Рыночный (Market)',0,false,{gap:{type:'info', text:'лимитные ордера не реализованы — нет orderType/targetPrice/ttl в ExchangePaymentMethodEntity'}}),
+    ];
+    return {sender:from, receiver:to, details, detailsTitle:'Детали обмена', ledger:true};
+  }
+};
+
+// ---- INNER / DEFERRED_INNER ----
+function innerType(key, label, deferred){
+  return {
+    key, label, family:'INTERNAL', familyLabel: deferred?'Отложенный внутр. перевод':'Внутренний перевод', hasLedgerOperation:true,
+    dualAmount:false, feeProviderLabel:'Комиссия провайдера', hasWlFee:false,
+    build(direction, statusKey){
+      const sender = {
+        roleLabel:'Отправитель', name:'Иван Петров', initials:'ИП', clientId:'CL-88213',
+        badges:[{text:'Физ. лицо',color:'default'}],
+        rows:[row('Email','ivan.petrov@example.com',0,false,{linkable:true}), row('Client ID','CL-88213',0,true), row('Счёт','VA-10029',0,true)],
+        accountLink:{label:'Открыть карточку клиента', phase:0, enabled:true},
+      };
+      const registered = statusKey!=='DRAFT' || !deferred;
+      const receiver = deferred && !registered ? {
+        roleLabel:'Получатель', name:'@ivan_recipient (Telegram)', initials:'@', clientId:null,
+        badges:[{text:'Не клиент',color:'warning'}],
+        rows:[row('Telegram username','@ivan_recipient',0), row('Client ID', null, 0)],
+        accountLink:{label:'Ожидает регистрации получателя', phase:0, enabled:false},
+      } : {
+        roleLabel:'Получатель', name:'Мария Смирнова', initials:'МС', clientId:'CL-51092',
+        badges:[{text:'Физ. лицо',color:'default'}],
+        rows:[row('Email','maria.smirnova@example.com',0,false,{linkable:true}), row('Client ID','CL-51092',0,true), row('Счёт','VA-20017',0,true)],
+        accountLink:{label:'Открыть карточку клиента', phase:0, enabled:true},
+      };
+      const details = [];
+      if(deferred) details.push(row('Способ идентификации получателя','По Telegram username до регистрации', 0));
+      return {sender, receiver, details, detailsTitle: deferred ? 'Детали отложенного перевода' : null, ledger:true};
+    }
+  };
+}
+
+// ---- INTERNAL_CARDS ----
+const internalCardsType = {
+  key:'INTERNAL_CARDS', label:'INTERNAL_CARDS — перевод карта/счёт', family:'INTERNAL', familyLabel:'Перевод карта ⇄ счёт', hasLedgerOperation:true,
+  dualAmount:true, feeProviderLabel:'Комиссия провайдера', hasWlFee:false,
+  build(direction, statusKey){
+    const account = {
+      roleLabel:'Счёт', name:'Иван Петров', initials:'ИП', clientId:'CL-88213', badges:[{text:'Счёт',color:'default'}],
+      rows:[row('Email','ivan.petrov@example.com',0,false,{linkable:true}), row('Client ID','CL-88213',0,true), row('Account ID','VA-10029',0,true)],
+      accountLink:{label:'Открыть виртуальный счёт', phase:0, enabled:true},
+    };
+    const card = {
+      roleLabel:'Карта', name:'•••• 7743', initials:'💳', clientId:'CL-88213', badges:[{text:'Своя карта',color:'default'}],
+      rows:[row('Client ID','CL-88213',0,true), row('Card ID','card-33217',0,true)],
+      accountLink:{label:'Карточка карты недоступна', phase:0, enabled:false, tag:'в разработке'},
+    };
+    const sender = direction==='INCOMING' ? card : account;
+    const receiver = direction==='INCOMING' ? account : card;
+    const details = [ row('Тип перевода','ACCOUNT_TO_CARD',0) ];
+    return {sender, receiver, details, detailsTitle:'Детали перевода', ledger:true};
+  }
+};
+
+const TYPES = [
+  bankType('REQUISITES',{label:'REQUISITES — перевод по реквизитам', codeLabel:'БИК', codeValue:'044525593', bankName:'АО «Тинькофф Банк»', extHolder:'ИП Смирнов А.А.'}),
+  bankType('SBP',   {label:'SBP — СБП', codeLabel:'БИК банка получателя', codeValue:'044525974', refLabel:'ID банка СБП', refValue:'100000000111'}),
+  cashType,
+  cardNumberType,
+  otcType,
+  cardType,
+  cryptoType('CRYPTO_WALLET','CRYPTO_WALLET — крипто-кошелёк','CUSTOMER_DEPOSIT'),
+  cryptoType('CRYPTO_ACQUIRING','CRYPTO_ACQUIRING — крипто-эквайринг','CUSTOMER_INVOICE'),
+  exchangeType,
+  innerType('INNER','INNER — внутр. перевод', false),
+  innerType('DEFERRED_INNER','DEFERRED_INNER — отложенный перевод', true),
+  internalCardsType,
+];
+const TYPE_MAP = Object.fromEntries(TYPES.map(t=>[t.key,t]));
+
+/* ============================================================
+   РЕНДЕР
+   ============================================================ */
+const $type = document.getElementById('ctlType');
+const $dir  = document.getElementById('ctlDirection');
+const $status = document.getElementById('ctlStatus');
+
+TYPES.forEach(t=>{
+  const o = document.createElement('option'); o.value=t.key; o.textContent=t.label; $type.appendChild(o);
+});
+Object.entries(STATUS).forEach(([k,v])=>{
+  const o = document.createElement('option'); o.value=k; o.textContent=`${v.label} (${k})`; $status.appendChild(o);
+});
+$type.value='REQUISITES'; $status.value='PROCESSING';
+
+function phaseOk(rank, phase){ return phase<99 && rank >= phase; }
+function esc(s){ return String(s).replace(/'/g, "\\'"); }
+
+function gapBadge(gap){
+  if(!gap) return '';
+  const cls = gap.type==='info' ? 'gap-tag info' : 'gap-tag';
+  const icon = gap.type==='info' ? '⇢' : '⚠';
+  return `<span class="${cls}">${icon} ${gap.text}</span>`;
+}
+
+function renderRows(rows, rank, clientId){
+  return rows.map(r=>{
+    const ok = phaseOk(rank, r.phase);
+    const val = ok && r.value!=null && r.value!=='' ? r.value : null;
+    const isLinkable = r.linkable && clientId && val;
+    const isAdminLinkable = r.adminLink && val;
+    const clickable = isLinkable || isAdminLinkable;
+    const cls = `v ${val?'':'dim'} ${r.mono&&val?'mono':''} ${clickable?'linkable':''}`;
+    const onclick = isLinkable
+      ? `clientClick('${esc(clientId)}','${esc(val)}')`
+      : (isAdminLinkable ? `adminClick('${esc(val)}')` : '');
+    const gapHtml = (!val && r.gap) ? gapBadge(r.gap) : '';
+    return `<div class="party-row"><div class="k">${r.label}</div><div class="${cls}"${onclick?` onclick="${onclick}"`:''}>${val ?? '— пока недоступно'}${gapHtml}</div></div>`;
+  }).join('');
+}
+
+function clientClick(id,name){ alert('Переход в карточку клиента: ' + name + ' (' + id + ')'); }
+function adminClick(value){ alert('Переход в карточку оператора/админа: ' + value + '\\n\\n(email резолвится доп. join к identity-сервису — см. Open Question §6.2)'); }
+
+function renderParty(p, rank){
+  const badges = (p.badges||[]).map(b=>`<span class="badge ${b.color}">${b.text}</span>`).join('');
+  const linkEnabled = p.accountLink.enabled && phaseOk(rank, p.accountLink.phase);
+  const linkCls = linkEnabled ? '' : 'disabled';
+  const linkTag = p.accountLink.tag ? `<span class="tag">${p.accountLink.tag}</span>` : '';
+  const nameClickable = !!p.clientId;
+  const nameOnclick = nameClickable ? `clientClick('${esc(p.clientId)}','${esc(p.name)}')` : '';
+  return `
+    <div class="party">
+      <div class="party-hd">
+        <div class="avatar">${p.initials}</div>
+        <div>
+          <div class="role">${p.roleLabel}</div>
+          <div class="name ${nameClickable?'linkable':''}"${nameOnclick?` onclick="${nameOnclick}"`:''}>${p.name}</div>
+        </div>
+      </div>
+      ${badges ? `<div class="party-badges">${badges}</div>` : ''}
+      <div class="party-rows">${renderRows(p.rows, rank, p.clientId)}</div>
+      <div class="party-link ${linkCls}" onclick="${linkEnabled ? `alert('Переход в карточку счёта/сущности: ${esc(p.name)}')` : ''}">
+        ${linkEnabled ? '→' : '🔒'} ${p.accountLink.label} ${linkTag}
+      </div>
+    </div>`;
+}
+
+function renderDetails(rows, rank, title){
+  if(!rows || !rows.length) return '';
+  return `
+    <div class="section">
+      <div class="section-ttl">${title || 'Детали операции'}</div>
+      <div class="grid g3">
+        ${rows.map(r=>{
+          const ok = phaseOk(rank, r.phase);
+          const val = ok && r.value!=null && r.value!=='' ? r.value : null;
+          const gapHtml = (!val && r.gap) ? gapBadge(r.gap) : '';
+          return `<div class="kv"><div class="k">${r.label}</div><div class="v ${val?'':'muted'} ${r.mono&&val?'mono':''}">${val ?? '—'}${gapHtml}</div></div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+function familyBadge(type){
+  return `<span class="badge family" style="background:${FAMILY_COLOR[type.family]}">${type.familyLabel}</span>`;
+}
+
+function statusBanner(statusKey){
+  const s = statusKey;
+  if(s==='NEED_ACTION') return `<div class="banner warning"><div class="grow"><b>Требуется дополнительная информация</b>Оператор запросил у клиента документы/уточнения. До ответа операция не может быть завершена.</div><button class="btn sm">Запросить доп. информацию</button></div>`;
+  if(s==='ON_REVIEW') return `<div class="banner warning"><div class="grow"><b>На проверке комплаенс/скорингом</b>Операция ожидает решения оператора — подтвердите или отклоните.</div></div>`;
+  if(s==='DECLINED') return `<div class="banner danger"><div class="grow"><b>Операция отклонена</b>Предыдущий статус: PROCESSING. Причина: превышен дневной лимит клиента (KYT rule #14).</div></div>`;
+  if(s==='PROCESSING') return `<div class="banner info"><div class="grow"><b>В обработке у провайдера</b>Ожидается подтверждение исполнения от платёжного провайдера.</div></div>`;
+  return '';
+}
+
+function timelineFor(statusKey){
+  const order = ['Создана','На проверке','В обработке', statusKey==='DECLINED' ? 'Отклонена' : (statusKey==='REFUNDED' ? 'Возврат' : 'Исполнена')];
+  const rank = STATUS[statusKey].rank;
+  const stepRankOf = i => i===0?0:(i===1?1:(i===2?2:3));
+  return order.map((label,i)=>{
+    const r = stepRankOf(i);
+    let cls = 'upcoming';
+    if(statusKey==='DECLINED' && i===3) cls = 'failed';
+    else if(r < rank) cls='done';
+    else if(r === rank) cls = (statusKey==='DECLINED'&&i===3) ? 'failed' : 'current';
+    const ts = cls==='done' || cls==='current' || cls==='failed' ? tsFor(i) : '';
+    return `<div class="tl-step ${cls}"><div class="bar"></div><div class="dot"></div><div class="lbl">${label}</div><div class="ts">${ts}</div></div>`;
+  }).join('');
+}
+function tsFor(i){ return ['17.08.2026 09:12','17.08.2026 09:14','17.08.2026 09:15','17.08.2026 09:21'][i] || ''; }
+
+function renderFeeBox(type, rank, sourceCur, targetCur){
+  const serviceKnown = phaseOk(rank,0);
+  const providerKnown = phaseOk(rank,1);
+  const wlKnown = type.hasWlFee && phaseOk(rank,1);
+  const service = serviceKnown ? `2.50 ${sourceCur}` : '—';
+  const provider = providerKnown ? `1.10 ${sourceCur}` : '—';
+  const wl = type.hasWlFee ? (wlKnown ? `0.30 ${sourceCur}` : '—') : null;
+  const total = providerKnown ? `${(2.5+1.1+(type.hasWlFee?0.3:0)).toFixed(2)} ${sourceCur}` : (serviceKnown ? `2.50 ${sourceCur}` : '—');
+  return `
+    <div class="fee-box">
+      <div class="section-ttl" style="margin-bottom:10px;">Комиссии</div>
+      <div class="fee-cols">
+        <div>
+          <div class="fee-row"><span class="flabel">Комиссия сервиса</span><span class="fval">${service}</span></div>
+          <div class="fee-row"><span class="flabel">${type.feeProviderLabel}</span><span class="fval">${provider}</span></div>
+          ${wl!==null ? `<div class="fee-row"><span class="flabel">Комиссия партнёра (WL)</span><span class="fval">${wl}</span></div>` : ''}
+        </div>
+        <div>
+          <div class="fee-row total"><span class="flabel">Итого удержано</span><span class="fval">${total}</span></div>
+          <div class="fee-row"><span class="flabel">Валюта комиссии</span><span class="fval">${sourceCur}</span></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function riskCategoriesData(rank){
+  const base = [
+    {label:'Exchange (unlicensed)', grade:'MEDIUM', count:3, total:'120.50 USDT'},
+    {label:'Mixing Service', grade:'HIGH', count:1, total:'40.00 USDT'},
+    {label:'P2P Exchange (licensed)', grade:'LOW', count:5, total:'980.00 USDT'},
+  ];
+  return phaseOk(rank,1) ? base : [];
+}
+
+function renderRiskSection(direction, statusKey, rank){
+  const providerKnown = phaseOk(rank,0);
+  const catsKnown = phaseOk(rank,1);
+  const cats = riskCategoriesData(rank);
+  const reviewNeeded = statusKey==='NEED_ACTION' || statusKey==='ON_REVIEW';
+  const reviewDone = phaseOk(rank,2);
+  return `
+    <div class="section">
+      <div class="section-ttl">AML / KYT-скоринг адреса <span class="hint">только для крипто-операций · провайдер CoinKYT (сервис kyt)</span></div>
+      <div class="risk-head">
+        <span class="risk-score-big">${catsKnown ? '42%' : '—'}</span>
+        <span class="grade-pill grade-MEDIUM">${catsKnown ? 'SUSPICIOUS' : 'нет данных'}</span>
+        <span class="badge outline">Провайдер: ${providerKnown ? 'CoinKYT' : '—'}</span>
+        ${!catsKnown ? '<span class="empty-hint">Скоринг ещё не выполнен на этом этапе</span>' : ''}
+      </div>
+      ${catsKnown ? `
+      <table class="cat-table">
+        <thead><tr><th>Категория контрагента</th><th>Класс риска</th><th>Кол-во</th><th>Сумма</th></tr></thead>
+        <tbody>
+          ${cats.map(c=>`<tr><td>${c.label}</td><td><span class="grade-pill grade-${c.grade}">${c.grade}</span></td><td>${c.count}</td><td>${c.total}</td></tr>`).join('')}
+        </tbody>
+      </table>
+      <details class="raw-toggle"><summary>Показать сырой ответ провайдера (scoringOutput)</summary>
+        <div class="json-box">{<br>&nbsp;&nbsp;<span class="k2">"riskClass"</span>: <span class="s">"SUSPICIOUS"</span>,<br>&nbsp;&nbsp;<span class="k2">"riskScore"</span>: <span class="n">42</span>,<br>&nbsp;&nbsp;<span class="k2">"riskScorePercent"</span>: <span class="n">42</span>,<br>&nbsp;&nbsp;<span class="k2">"categoryThresholdViolations"</span>: [{ <span class="k2">"category"</span>: <span class="s">"MIXING_SERVICE"</span>, <span class="k2">"threshold"</span>: <span class="n">25</span> }],<br>&nbsp;&nbsp;<span class="k2">"generalThresholdExceeded"</span>: <span class="s">true</span>,<br>&nbsp;&nbsp;<span class="k2">"reasons"</span>: [<span class="s">"category_threshold_exceeded"</span>]<br>}</div>
+      </details>
+      ${reviewNeeded || reviewDone ? `
+        <div class="manual-block">
+          <div class="ttl2">Ручное решение по проверке</div>
+          ${reviewDone ? `
+            <div class="kv"><div class="k">Кто проверил</div><div class="v">Оператор AML #12 (manualCheckedById)</div></div>
+            <div class="kv" style="margin-top:8px;"><div class="k">Когда</div><div class="v">17.08.2026 09:18</div></div>
+            <div class="kv" style="margin-top:8px;"><div class="k">Комментарий</div><div class="v">Проверено вручную, ложное срабатывание по категории Mixing Service — контрагент верифицирован ранее</div></div>
+          ` : `<span class="empty-hint">Ожидает решения оператора — превышен порог по категории (EXCEEDS_AUTO_LIMIT)</span>`}
+        </div>
+      ` : ''}
+      ` : ''}
+    </div>`;
+}
+
+function renderCommentsSection(){
+  return `
+    <div class="section">
+      <div class="section-ttl">Комментарии оператора <span class="hint">PaymentComment · видны только сотрудникам back-office</span></div>
+      <div class="comment-item">
+        <div class="comment-avatar">О7</div>
+        <div class="comment-body">
+          <div class="comment-meta"><b>Оператор #7</b> · 17.08.2026 09:16</div>
+          <div class="comment-text">Проверил документы по источнику средств, соответствуют назначению платежа.</div>
+        </div>
+      </div>
+      <div class="comment-item">
+        <div class="comment-avatar">О3</div>
+        <div class="comment-body">
+          <div class="comment-meta"><b>Оператор #3 (AML)</b> · 17.08.2026 09:20</div>
+          <div class="comment-text">Клиент ранее проходил верификацию, риск низкий.</div>
+        </div>
+      </div>
+      <div class="comment-input">
+        <textarea placeholder="Добавить комментарий для коллег-операторов…"></textarea>
+        <button class="btn primary" style="align-self:flex-end;">Отправить</button>
+      </div>
+    </div>`;
+}
+
+function render(){
+  const typeKey = $type.value, direction = $dir.value, statusKey = $status.value;
+  const type = TYPE_MAP[typeKey];
+  const st = STATUS[statusKey];
+  const rank = st.rank;
+  const built = type.build(direction, statusKey);
+  const ledgerStatus = LEDGER_STATUS_BY_PAYMENT[statusKey];
+  const sourceCur = 'USD', targetCur = type.dualAmount ? 'EUR' : 'USD';
+
+  const amountBlock = type.dualAmount ? `
+    <div class="kv">
+      <div class="k">Сумма</div>
+      <div class="amount-flow">
+        <span class="amt from">120.00 ${sourceCur}</span>
+        <span class="arrow">→</span>
+        <span class="amt to">110.23 ${targetCur}</span>
+      </div>
+    </div>` : `
+    <div class="kv">
+      <div class="k">Сумма</div>
+      <div class="amount-flow same">
+        <span class="amt from">120.00 ${sourceCur}</span>
+      </div>
+    </div>`;
+
+  const summaryRows = [
+    ['Направление', direction==='INCOMING'?'Входящая':'Исходящая'],
+    ['Платёжная система', typeKey],
+    ['Провайдер', phaseOk(rank,1) ? (type.family==='CASH'?'—':'Currencycloud') : '—'],
+    ['Дата создания', '17.08.2026 09:12'],
+    ['Дата исполнения (settled)', phaseOk(rank,3) ? '17.08.2026 09:21' : '—'],
+  ];
+
+  const html = `
+    <div class="card-header">
+      <div class="hdr-left">
+        <div class="back">←</div>
+        <div>
+          <h1 class="op-title">Операция ${typeKey==='CASH'?'кассовая':''}</h1>
+          <div class="op-id">ID: op-2026-0817-00931</div>
+        </div>
+        ${familyBadge(type)}
+        <span class="badge outline">${direction==='INCOMING'?'Входящая':'Исходящая'}</span>
+      </div>
+      <div class="hdr-right">
+        <span class="badge dot ${st.color}">${st.label}</span>
+        ${type.hasLedgerOperation ? `<span class="badge outline">Расчёт: ${LEDGER_LABEL[ledgerStatus]}</span>` : ''}
+        ${(statusKey==='ON_REVIEW'||statusKey==='NEED_ACTION') ? `
+          <div class="actions">
+            <button class="btn danger-o">Отклонить</button>
+            <button class="btn success-o">Подтвердить</button>
+          </div>` : ''}
+      </div>
+    </div>
+
+    ${statusBanner(statusKey)}
+
+    <div class="section">
+      <div class="section-ttl">Основное</div>
+      <div class="grid g4">
+        ${amountBlock}
+        ${summaryRows.map(([k,v])=>`<div class="kv"><div class="k">${k}</div><div class="v ${v==='—'?'muted':''}">${v}</div></div>`).join('')}
+      </div>
+      ${renderFeeBox(type, rank, sourceCur, targetCur)}
+    </div>
+
+    <div class="section">
+      <div class="section-ttl">Участники операции <span class="hint">клик по имени/email — карточка клиента, по нижней ссылке — счёт/карта/офис</span></div>
+      <div class="parties">
+        ${renderParty(built.sender, rank)}
+        <div class="mid-divider"><div class="line"></div><div class="arrow-ic">→</div><div class="line"></div></div>
+        ${renderParty(built.receiver, rank)}
+      </div>
+    </div>
+
+    ${type.hasRisk ? renderRiskSection(direction, statusKey, rank) : ''}
+
+    ${renderDetails(built.details, rank, built.detailsTitle)}
+
+    <div class="section">
+      <div class="section-ttl">Метаданные</div>
+      <div class="meta-grid">
+        <div class="grid g2">
+          <div class="kv"><div class="k">Источник средств</div><div class="v ${phaseOk(rank,1)?'':'muted'}">${phaseOk(rank,1)?'Заработная плата':'—'}</div></div>
+          <div class="kv"><div class="k">Назначение платежа</div><div class="v">Оплата по договору №44 от 12.03.2026</div></div>
+          <div class="kv" style="grid-column:1/-1"><div class="k">Заметка (payment.note)</div><div class="v ${phaseOk(rank,1)?'':'muted'}">${phaseOk(rank,1)?'Проверено, документы соответствуют заявленной цели платежа':'—'}</div></div>
+        </div>
+        <div>
+          <div class="k" style="margin-bottom:2px;color:var(--text-3);font-size:11.5px;text-transform:uppercase;">Raw metadata (payment.metadata, jsonb)</div>
+          <div class="empty-hint" style="display:block;margin-bottom:8px;">Реальная структура для этого типа платежа, по коду сервиса-обработчика</div>
+          <div class="json-box">${jsonHtml(metadataFor(typeKey, direction, rank))}</div>
+        </div>
+      </div>
+      <div class="attachments">
+        <div class="att-chip">📎 invoice_44.pdf</div>
+        <div class="att-chip">📎 proof_of_funds.pdf</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-ttl">История и расчёт</div>
+      <div class="timeline">${timelineFor(statusKey)}</div>
+      <div class="ledger-note">
+        ${built.ledger ? `
+          <span>Проводки vABS:</span>
+          <div class="chip-list">
+            <span class="chip">Провайдер: Currencycloud</span>
+            <span class="chip">Real tx: ${phaseOk(rank,2)?2:0}</span>
+            <span class="chip">Virtual tx: ${phaseOk(rank,1)?2:0}</span>
+          </div>
+        ` : `<span class="empty-hint">${built.ledgerNote || 'Операция не создаёт проводок в леджере vABS'}</span>`}
+      </div>
+    </div>
+
+    ${renderCommentsSection()}
+  `;
+  document.getElementById('card-root').innerHTML = html;
+}
+
+/* Аккуратный JSON pretty-printer с подсветкой — безопасен по отношению к HTML-тегам:
+   пробелы отступа превращаются в &nbsp; ДО построения тегов, поэтому сами теги не ломаются. */
+function jsonHtml(obj){
+  const json = JSON.stringify(obj, null, 2);
+  return json.split('\n').map(line=>{
+    const leading = (line.match(/^ */) || [''])[0].length;
+    let rest = line.slice(leading)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    rest = rest.replace(/"([^"]+)":/g, '<span class="k2">"$1"</span>:');
+    rest = rest.replace(/: "([^"]*)"/g, ': <span class="s">"$1"</span>');
+    rest = rest.replace(/^"([^"]*)"/, '<span class="s">"$1"</span>');
+    rest = rest.replace(/: (-?\d+(\.\d+)?)/g, ': <span class="n">$1</span>');
+    rest = rest.replace(/: (true|false|null)/g, ': <span class="n">$1</span>');
+    return '&nbsp;'.repeat(leading) + rest;
+  }).join('<br>');
+}
+
+/* Реалистичное содержимое payment.metadata (jsonb) по каждому оставшемуся типу —
+   собрано по факту того, что реально пишет сервис-обработчик при создании/обработке платежа. */
+function metadataFor(typeKey, direction, rank){
+  const known = phaseOk(rank,1);
+  if(typeKey==='REQUISITES'){
+    return direction==='OUTGOING' ? {
+      directStatusUpdateForbidden: true,
+      nomineeAccounting: {
+        requisitesRequestId: 'rr-88213-04',
+        nomineeCompanyId: known ? 'nom-014' : null,
+        nomineeCompanyBalanceId: known ? 'nombal-221' : null,
+      },
+    } : {
+      source: 'MANUAL_DEPOSIT',
+      matchedByOperator: known ? 'admin-14' : null,
+      note: 'nomineeCompanyDetailId хранится в RequisitesPaymentMethodEntity, не в metadata',
+    };
+  }
+  if(typeKey==='SBP'){
+    return {
+      personal: { fullName: 'Иванов Иван Иванович', phone: '+7 900 123 45 67' },
+      address: { registrationAddress: 'г. Москва, ул. Ленина, 1' },
+      bankMemberId: '100000000111',
+      qrcId: known ? '20286020ABCDEF1234567890' : null,
+    };
+  }
+  if(typeKey==='CASH'){
+    return {
+      officeId: 'OFF-004',
+      cashierId: 'admin-27',
+      confirmationCode: '482913',
+      partnerTransactionId: known ? 'PTN-902931' : null,
+    };
+  }
+  if(typeKey==='CARD_NUMBER'){
+    return { acquirer: 'Satchel', cardBin: '411142', cardLast4: '4471', purpose: 'TOP_UP' };
+  }
+  if(typeKey==='OTC'){
+    return { dealId: 'DEAL-9021', quoteId: 'q-77123', dealType: 'CRYPTO_FIAT', counterpartyAlias: 'trader_kt' };
+  }
+  if(typeKey==='CARD'){
+    return { providerCardId: 'wl-8821', acquirer: 'Satchel', merchant: direction==='OUTGOING' ? 'Amazon.com' : null, mcc: direction==='OUTGOING' ? '5942' : null };
+  }
+  if(typeKey==='CRYPTO_WALLET' || typeKey==='CRYPTO_ACQUIRING'){
+    return {
+      network: 'TRC-20',
+      confirmationsRequired: 19,
+      confirmationsReceived: known ? 19 : 0,
+      explorerUrl: known ? 'https://tronscan.org/#/transaction/0x7fa2c1...e91b' : null,
+      _note: 'AML/KYT-скоринг НЕ хранится в payment.metadata — отдельный сервис, см. секцию AML/KYT выше',
+    };
+  }
+  if(typeKey==='EXCHANGE'){
+    return { rateSource: 'internal-pricer', rateLockedAt: '2026-08-17T09:12:03Z', orderType: 'MARKET' };
+  }
+  if(typeKey==='INNER'){
+    return { transferPurpose: 'PERSONAL', initiatedVia: 'mobile-app' };
+  }
+  if(typeKey==='DEFERRED_INNER'){
+    return { recipientIdentifiedBy: 'TELEGRAM_USERNAME', recipientHandle: '@ivan_recipient', expiresAt: '2026-08-24T09:12:00Z' };
+  }
+  if(typeKey==='INTERNAL_CARDS'){
+    return { transferType: 'ACCOUNT_TO_CARD', cardId: 'card-33217' };
+  }
+  return {};
+}
+
+[$type,$dir,$status].forEach(el=>el.addEventListener('change', render));
+render();
+</script>
+</body>
+</html>
